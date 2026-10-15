@@ -26,7 +26,7 @@ CONFIG_DEFAULT := UMap(
   ),
   "quit", UMap(
     "enable", true,
-    "hotkey", "^q",
+    "hotkey", "!q",
     "doubleTapMs", 5000,
     "holdKillMs", 1000,
     "hintDelayMs", 600,
