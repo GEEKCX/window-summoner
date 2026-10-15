@@ -24,6 +24,23 @@ CONFIG_DEFAULT := UMap(
   "shortcuts", UArray(
     makeShortcut()
   ),
+  "quit", UMap(
+    "enable", true,
+    "hotkey", "^q",
+    "doubleTapMs", 5000,
+    "holdKillMs", 1000,
+    "hintDelayMs", 600,
+    "log", false,
+    "confirmList", ["chrome.exe", "msedge.exe", "firefox.exe", "code.exe"],
+    "whiteList", UArray(),
+    "blackList", [
+      "explorer.exe", "dwm.exe", "sihost.exe", "applicationframehost.exe",
+      "runtimebroker.exe", "svchost.exe", "csrss.exe", "lsass.exe",
+      "services.exe", "winlogon.exe", "logonui.exe", "ctfmon.exe",
+      "fontdrvhost.exe", "shellexperiencehost.exe", "startmenuexperiencehost.exe",
+      "searchapp.exe", "searchhost.exe", "searchui.exe"
+    ],
+  ),
   "misc", UMap(
     "autoStart", false,
     "minimizeToTray", true,
@@ -81,7 +98,8 @@ checkConfig(config) {
         }
       }
     } else if (Type(default) == "Array") {
-      if (Type(default[1]) == "Map") {
+      ; 空数组没有元素可参照，直接沿用（否则 default[1] 会抛 Invalid index）
+      if (default.Length > 0 && Type(default[1]) == "Map") {
         for (ek, ev in entry) {
           if (Type(ev) !== Type(default[1])) {
             entry.Delete(ek)

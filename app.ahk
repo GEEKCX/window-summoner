@@ -47,6 +47,7 @@ class Configurator {
     this._workspaceTab()
     this._miscTab()
     this._shortcutTab()
+    this._quitTab()
     this.gui.Show()
     this.gui.OnEvent("Close", (*) {
       this.gui.Destroy()
@@ -91,7 +92,7 @@ class Configurator {
       h: 19, %TCS_HOTTRACK%: "", %TCS_BUTTONS%: "", %TCS_FLATBUTTONS%: "",
       ; "Bottom": "",
       ; "Background": "White",
-    }), ["召唤", "绑定", "工作区", "设置"])
+    }), ["召唤", "绑定", "工作区", "设置", "退出应用"])
 
     this.tab.UseTab(0)
     BS_FLAT := 0x8000
@@ -423,6 +424,9 @@ class Configurator {
     "SUFFIX_INPUT": "suffix_input",
     "LINK": "link",
     "INFO_BOX": "info_box",
+    "HOTKEY": "hotkey",
+    "LIST_INPUT": "list_input",
+    "NUMBER_INPUT": "number_input",
   }
   ; Create a component of a given type, and bind it to the data
   _addComponent(guiType, payload := "", data := 0, dataKey := 0, styleOpt := false, gui := this.gui) {
@@ -474,6 +478,31 @@ class Configurator {
         gui.SetFont("w500")
         gui.AddText(S({ x: "s+5", y: "s+1", c: "196ebf" }), " 帮助 ")
         gui.SetFont("")
+      case this.COMPONENT_CLASS.HOTKEY:
+        gui.AddText(styleOpt || "section xs y+15", payload)
+        hotkeyCtrl := gui.AddHotkey("ys-5 x+5 w120", dataValue)
+        hotkeyCtrl.OnEvent("Change", (gui, info) {
+          data[dataKey] := gui.Value
+          })
+      case this.COMPONENT_CLASS.LIST_INPUT:
+        gui.AddText(styleOpt || "section xs y+15", payload)
+        listEdit := gui.AddEdit("ys-5 x+5 w220 r5 Multi -Wrap VScroll", JoinStrs(dataValue, "`n"))
+        listEdit.OnEvent("Change", (gui, info) {
+          values := []
+          for line in StrSplit(gui.Value, "`n", "`r") {
+            line := Trim(line)
+            if (line != "") {
+              values.Push(line)
+            }
+          }
+          data[dataKey] := values
+          })
+      case this.COMPONENT_CLASS.NUMBER_INPUT:
+        gui.AddText(styleOpt || "section xs y+15", payload)
+        numberEdit := gui.AddEdit("ys-5 x+5 w80 Number", String(dataValue))
+        numberEdit.OnEvent("Change", (gui, info) {
+          data[dataKey] := gui.Value + 0
+          })
       default:
     }
   }
@@ -511,6 +540,43 @@ class Configurator {
       "Click", (*) {
         MsgBox(
           "启用时仅匹配最上方的窗口，关闭时遍历所有窗口。`n"
+          , "帮助")
+      }
+    )
+  }
+  _quitTab() {
+    this.tab.UseTab(5)
+    this.gui.AddText("section x+10 y+10 w0 h0", "")
+    quitConfig := this.config["quit"]
+    this._addComponent(this.COMPONENT_CLASS.CHECKBOX, "启用退出热键", quitConfig, "enable", "section xs ys")
+    this._addComponent(this.COMPONENT_CLASS.HOTKEY, "热键", quitConfig, "hotkey")
+    this._addComponent(this.COMPONENT_CLASS.NUMBER_INPUT, "双击强杀间隔（毫秒）", quitConfig, "doubleTapMs")
+    this._addComponent(this.COMPONENT_CLASS.NUMBER_INPUT, "按住强杀时长（毫秒，0 关闭）", quitConfig, "holdKillMs")
+    this._addComponent(this.COMPONENT_CLASS.NUMBER_INPUT, "退出检查延迟（毫秒）", quitConfig, "hintDelayMs")
+    this._addComponent(this.COMPONENT_CLASS.CHECKBOX, "记录操作日志", quitConfig, "log")
+    this.gui.AddText("section xs y+13 c676767", "确认名单（第一击只提示，第二击才退）")
+    this._addComponent(this.COMPONENT_CLASS.LIST_INPUT, "", quitConfig, "confirmList")
+    this.gui.AddText("section xs y+8 c676767", "白名单（一击直接强杀，慎加）")
+    this._addComponent(this.COMPONENT_CLASS.LIST_INPUT, "", quitConfig, "whiteList")
+    this.gui.AddText("section xs y+8 c676767", "黑名单（永不杀）")
+    this._addComponent(this.COMPONENT_CLASS.LIST_INPUT, "", quitConfig, "blackList")
+    this.gui.AddText("section xs y+8", "")
+    this.gui.AddButton(S({ x: "s" }), "打开日志").OnEvent("Click", (*) {
+      try {
+        Run('notepad.exe "' quitLogPath() '"')
+      }
+    })
+    this.gui.AddLink(S({ x: "+5", y: "s+3" }), '<a href="/">?</a>').OnEvent(
+      "Click", (*) {
+        MsgBox(
+          "按下热键退出当前前台应用，语义对标 macOS 的 Cmd+Q。`n`n"
+          "默认应用：优雅退出（等同点 X）。窗口缩进托盘的应用会自动补刀强杀。`n"
+          "确认名单：第一击只弹提示，第二击才退出（默认浏览器与 VS Code）。`n"
+          "白名单：一击直接强杀，慎加。`n"
+          "黑名单：系统进程，永不处置。`n`n"
+          "快速连按两次：直接强杀，专治卡死。`n"
+          "按住不放：倒计时结束后强杀，提前松手取消。`n`n"
+          "日志文件位于 data\quit.log。"
           , "帮助")
       }
     )

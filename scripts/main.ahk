@@ -2,6 +2,7 @@
 #Include setupShortcuts.ahk
 #Include setupDynamic.ahk
 #include setupWorkspace.ahk
+#Include quitApp.ahk
 #Include utils.ahk
 #Include ../app.ahk
 
@@ -11,8 +12,10 @@ main() {
   setupDynamic(config["dynamic"])
   setupShortcuts(config["shortcuts"])
   setupWorkspace(config["workspace"])
+  setupQuit(config["quit"])
 }
 stopMain() {
   ClearHotkeys()
   clearWndHandlers()
+  stopQuit()
 }
