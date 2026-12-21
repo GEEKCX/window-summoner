@@ -13,6 +13,7 @@
 - 召唤：为任意程序自定义老板键，随叫随到
 - 绑定：为当前窗口绑定老板键，来去自如
 - 工作区：将窗口显示状态保存为工作区，一键切换
+- 退出：按热键退出 / 强杀当前前台应用，对标 macOS 的 Cmd+Q
 
 ### 可选
 
@@ -65,6 +66,14 @@
 **还原工作区后窗口叠放顺序不正确？**
 
 这个问题没找到好的解决方案，完美还原叠放顺序速度太慢。目前只保证活跃窗口在最前方，其他窗口叠放顺序可能有变化。
+
+## 开发
+
+本项目依赖 [AutoHotkey_H](https://github.com/thqby/AutoHotkey_H)（标准 AutoHotkey v2 缺少 `UMap`、`Array.Map`、`NewThread` 等 API，直接运行会报错）。
+
+1. 下载 [最新 release](https://github.com/thqby/AutoHotkey_H/releases)，解压到 `C:\Program Files\AutoHotkey\ahk_h v2.1-alpha.28\`
+2. 用该目录下的 `AutoHotkey64.exe` 运行 `app.ahk`（或 `app.ahk --no-gui` 后台启动）
+3. 打包：安装 [Bandizip](https://www.bandizip.com/) 与 AutoHotkey 自带的 Ahk2Exe，执行 `compile.bat`；若 AHK_H 版本号不同，需同步修改该脚本里的 `/bin` 路径
 
 ## Todos
 - [ ] 在隐藏状态下退出程序或隐藏失败时托盘无法正确更新。
