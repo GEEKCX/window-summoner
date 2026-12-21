@@ -99,24 +99,60 @@ ClearHotkeys() {
   usedKeys := []
 }
 
+; Mouse button hotkey names (lowercase -> canonical AHK key name / readable label)
+MOUSE_HOTKEY_KEYS := Map(
+  "xbutton1", "XButton1",
+  "xbutton2", "XButton2",
+  "mbutton", "MButton",
+  "wheelup", "WheelUp",
+  "wheeldown", "WheelDown",
+  "wheelleft", "WheelLeft",
+  "wheelright", "WheelRight",
+)
+MOUSE_HOTKEY_LABELS := Map(
+  "xbutton1", "侧键1",
+  "xbutton2", "侧键2",
+  "mbutton", "中键",
+  "wheelup", "滚轮上",
+  "wheeldown", "滚轮下",
+  "wheelleft", "滚轮左",
+  "wheelright", "滚轮右",
+)
+
 ; Format hotkey shorthand to readable string
 FormatHotkeyShorthand(shorthand) {
   static modDict := UMap("#", "Win", "^", "Ctrl", "!", "Alt", "+", "Shift")
-  if (shorthand ~= "\A(#|\^|!|\+)*\S\Z")
-    return StrSplit(shorthand).Map(v => modDict.Get(v, StrUpper(v))).Join("+")
-  return shorthand
+  hotkeyObj := ParseHotkeyShorthand(shorthand)
+  if (!hotkeyObj)
+    return shorthand
+  labels := []
+  for c in hotkeyObj.mods
+    labels.Push(modDict.Get(c, StrUpper(c)))
+  lowerKey := StrLower(hotkeyObj.key)
+  if (MOUSE_HOTKEY_LABELS.Has(lowerKey))
+    labels.Push(MOUSE_HOTKEY_LABELS[lowerKey])
+  else
+    labels.Push(modDict.Get(hotkeyObj.key, StrUpper(hotkeyObj.key)))
+  return JoinStrs(labels, "+")
 }
 
 ; Parse hotkey shorthand to object
 ParseHotkeyShorthand(shorthand) {
   static modDict := UMap("#", "Win", "^", "Ctrl", "!", "Alt", "+", "Shift")
-  if (shorthand ~= "\A(#|\^|!|\+)*\S\Z") {
-    hotkeyObj := { mods: [], key: "" }
-    for (c in StrSplit(shorthand)) {
-      if (modDict.Has(c))
-        hotkeyObj.mods.Push(c)
-      else
-        hotkeyObj.key := c
+  if (RegExMatch(shorthand, "\A([#^!+]*)(\S+)\Z", &m)) {
+    key := m[2]
+    lowerKey := StrLower(key)
+    if (MOUSE_HOTKEY_KEYS.Has(lowerKey)) {
+      key := MOUSE_HOTKEY_KEYS[lowerKey]
+    } else if (StrLen(key) != 1) {
+      return false
+    }
+    hotkeyObj := { mods: [], key: key }
+    if (m[1] != "") {
+      for (c in StrSplit(m[1])) {
+        if (modDict.Has(c))
+          hotkeyObj.mods.Push(c)
+      }
     }
     return hotkeyObj
   }

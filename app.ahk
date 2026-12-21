@@ -282,8 +282,34 @@ class Configurator {
       hotkeyObj := parseResult || { mods: [], key: "" }
       customHotkeyWnd.AddText("section y+10 w0 h0", "")
       this._addComponent(this.COMPONENT_CLASS.MOD_SELECT, "", hotkeyObj, "mods", false, customHotkeyWnd)
-      oldKey := StrUpper(hotkeyObj["key"])
-      customHotkeyWnd.AddEdit(S({ x: "+2", y: "s-3", w: 20 }), oldKey).OnEvent("Change", (target, info) {
+      mouseOptions := [
+        ["不使用", ""],
+        ["侧键1 (XButton1)", "XButton1"],
+        ["侧键2 (XButton2)", "XButton2"],
+        ["中键 (MButton)", "MButton"],
+        ["滚轮上 (WheelUp)", "WheelUp"],
+        ["滚轮下 (WheelDown)", "WheelDown"],
+        ["滚轮左 (WheelLeft)", "WheelLeft"],
+        ["滚轮右 (WheelRight)", "WheelRight"],
+      ]
+      initialMouseKey := ""
+      if (hotkeyObj["key"] != "" && MOUSE_HOTKEY_KEYS.Has(StrLower(hotkeyObj["key"]))) {
+        initialMouseKey := MOUSE_HOTKEY_KEYS[StrLower(hotkeyObj["key"])]
+        hotkeyObj["key"] := initialMouseKey
+      }
+      oldKey := initialMouseKey ? "" : StrUpper(hotkeyObj["key"])
+      keyEdit := customHotkeyWnd.AddEdit(S({ x: "+2", y: "s-3", w: 20 }), oldKey)
+      customHotkeyWnd.AddText(S({ x: "s", y: "+20", section: "" }), "鼠标按键")
+      mouseDropDown := customHotkeyWnd.AddDropDownList(S({ x: "+5", y: "s-3", w: 120 }), mouseOptions.Map(opt => opt[1]))
+      mouseDropDown.Value := 1
+      for i, opt in mouseOptions {
+        if (initialMouseKey != "" && opt[2] == initialMouseKey) {
+          mouseDropDown.Value := i
+          break
+        }
+      }
+      keyEdit.Enabled := initialMouseKey == ""
+      keyEdit.OnEvent("Change", (target, info) {
         splited := StrSplit(target.Value)
         if (splited.Length > 0) {
           key := StrLower(splited.Get(splited.FindIndex(v => v != oldKey) || 1))
@@ -293,6 +319,17 @@ class Configurator {
         hotkeyObj["key"] := key
         target.Value := StrUpper(key)
         oldKey := target.Value
+        mouseDropDown.Value := 1
+        })
+      mouseDropDown.OnEvent("Change", (target, info) {
+        mouseKey := mouseOptions[target.Value][2]
+        if (mouseKey != "") {
+          hotkeyObj["key"] := mouseKey
+          keyEdit.Enabled := false
+        } else {
+          hotkeyObj["key"] := StrLower(keyEdit.Value)
+          keyEdit.Enabled := true
+        }
         })
       customHotkeyWnd.AddText(S({ x: "s", y: "+20", section: "" }), "AHK (高级)")
       advancedEdit := customHotkeyWnd.AddEdit(S({ x: "+5", y: "s-3", w: 145 }), parseResult ? "" : entry["hotkey"])
